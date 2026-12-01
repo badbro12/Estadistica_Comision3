@@ -1,0 +1,89 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Cargar archivos CSV</title>
+    <style>
+        body {
+            font-family: Arial;
+            margin: 40px;
+            background: #f4f4f4;
+        }
+
+        .contenedor {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+
+        th {
+            background: #333;
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="contenedor">
+
+    <h1>Procesamiento de archivos CSV</h1>
+
+    <form action="/" method="POST"
+          enctype="multipart/form-data">
+
+        <input type="file" name="archivo_variable1"
+               accept=".csv" required>
+        
+               <br/>
+        <input type="file" name="archivo_variable2"
+               accept=".csv" required>
+            
+        <button type="submit">Cargar CSV</button>
+    </form>
+
+    {% if registros is defined %}
+
+        <h2>Datos cargados correctamente</h2>
+
+        <p>Total de registros: {{ total }}</p>
+
+        <table>
+            <thead>
+                <tr>
+                    {% for columna in columnas %}
+                        <th>{{ columna }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for fila in registros %}
+                    <tr>
+                        {% for columna in columnas %}
+                            <td>{{ fila[columna] }}</td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+    {% endif %}
+
+</div>
+
+</body>
+</html>

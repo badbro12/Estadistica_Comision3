@@ -1,0 +1,14 @@
+se crearon archivos csv que contienen los datos de cada variable 
+cada archivo tiene 50 datos 
+el objetivo es con codigo poder armar el una tabla que las relaciones es decir tabla cruzada (variable1 X variable2) 
+
+algunos ejemplos de variable que si tienen una relacion positiva
+
+Variable 1	Variable 2	Relación esperada
+Nivel educativo	Nivel de ingresos (bajo, medio, alto)	Positiva
+Nivel educativo	Tipo de empleo (informal, temporal, formal)	Positiva
+Carga laboral (baja a alta)	Nivel de estrés (bajo a alto)	Positiva
+nivel educativo  satisfacción laboral Positiva
+
+
+con codigo se debe armar la tabla cruzada de forma dinamica independientemente de que variables se estan relacionando ...

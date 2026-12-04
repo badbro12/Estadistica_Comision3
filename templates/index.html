@@ -1,89 +1,677 @@
-
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 <head>
-    <meta charset="UTF-8">
-    <title>Cargar archivos CSV</title>
-    <style>
-        body {
-            font-family: Arial;
-            margin: 40px;
-            background: #f4f4f4;
-        }
-
-        .contenedor {
-            background: white;
-            padding: 25px;
-            border-radius: 10px;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 20px;
-        }
-
-        th, td {
-            border: 1px solid #ddd;
-            padding: 10px;
-            text-align: left;
-        }
-
-        th {
-            background: #333;
-            color: white;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Comisión 3 | Medidas de Asociación Ordinal (F1–F61)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  {% if inline_css %}
+  <style>{{ inline_css | safe }}</style>
+  {% else %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css', v='4') }}" />
+  {% endif %}
 </head>
-
 <body>
+  <!-- BARRA SUPERIOR -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">γ</div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1>Asociación Ordinal</h1>
+            <span class="badge-pill">Comisión 3 · Software y Datos</span>
+            <span class="badge-pill badge-gold">F1–F61 Integradas</span>
+          </div>
+          <p class="subtitle">Estadística I (II-2026) · Gamma (γ) · Tau-b (τ<sub>b</sub>) · Somers (d) · Épsilon (ε) · Tau-a · Tau-c · EE e IC 95%</p>
+        </div>
+      </div>
 
-<div class="contenedor">
+      <nav class="topbar-actions" aria-label="Navegación rápida">
+        <a href="#seccion-manual" class="btn btn-primary btn-sm" id="btnJumpManual">
+          <span>✏️</span><span>Llenar Datos</span>
+        </a>
+        <a href="#seccion-inferencia" class="btn btn-ghost btn-sm">
+          <span>📐</span><span>F1–F61</span>
+        </a>
+        <a href="#seccion-problemas" class="btn btn-gold btn-sm">
+          <span>🎯</span><span>Com. 4</span>
+        </a>
+        <button id="btnExportCsv" class="btn btn-ghost btn-sm" title="Descargar tabla actual en CSV">
+          <span>⬇</span><span>CSV</span>
+        </button>
+        <button id="btnPrint" class="btn btn-ghost btn-sm" title="Imprimir o guardar en PDF">
+          <span>🖨</span><span>PDF</span>
+        </button>
+        <button id="btnTheme" class="btn btn-theme btn-sm" title="Cambiar entre modo oscuro y modo claro para proyector">
+          <span id="themeIcon">☀️</span><span id="themeLabel">Proyector</span>
+        </button>
+      </nav>
+    </div>
+  </header>
 
-    <h1>Procesamiento de archivos CSV</h1>
+  <main class="container">
+    <div id="alertBox" class="alert hidden" role="alert"></div>
 
-    <form action="/" method="POST"
-          enctype="multipart/form-data">
+    <!-- ============================================================
+         01. ENTRADA DE DATOS (MANUAL + CRUCE CSV + CASOS + SUBIR CSV)
+         ============================================================ -->
+    <section class="card panel-input" id="seccion-manual">
+      <div class="card-header">
+        <div class="heading-with-step">
+          <span class="step-num">01</span>
+          <div>
+            <h2>Ingreso de Datos y Selección de Tabla de Contingencia</h2>
+            <p class="muted">Llena tus propios valores manualmente en el editor, cruza los archivos <code>.csv</code> del equipo, sube tus CSV o carga un caso de prueba.</p>
+          </div>
+        </div>
 
-        <input type="file" name="archivo_variable1"
-               accept=".csv" required>
-        
-               <br/>
-        <input type="file" name="archivo_variable2"
-               accept=".csv" required>
-            
-        <button type="submit">Cargar CSV</button>
-    </form>
+        <div class="tabs" role="tablist">
+          <button class="tab-btn active" data-tab="tab-editor" role="tab">✏️ Llenar Datos</button>
+          <button class="tab-btn" data-tab="tab-cruzar" role="tab">🔀 Cruce CSV</button>
+          <button class="tab-btn" data-tab="tab-casos" role="tab">📊 Casos de Prueba</button>
+          <button class="tab-btn" data-tab="tab-subir" role="tab">📁 Subir 1 o 2 CSV</button>
+        </div>
+      </div>
 
-    {% if registros is defined %}
+      <!-- TAB 1 (PRINCIPAL): LLENAR DATOS MANUALMENTE -->
+      <div id="tab-editor" class="tab-panel active">
+        <div class="manual-controls-card">
+          <div class="manual-row-top">
+            <div class="var-inputs">
+              <label class="field-stack">
+                <span>Nombre Variable X (Filas)</span>
+                <input type="text" id="inputNombreX" value="Nivel Educativo" maxlength="48" placeholder="Ej. Nivel de Estudio" />
+              </label>
+              <label class="field-stack">
+                <span>Nombre Variable Y (Columnas)</span>
+                <input type="text" id="inputNombreY" value="Nivel de Ingresos" maxlength="48" placeholder="Ej. Rendimiento" />
+              </label>
+            </div>
 
-        <h2>Datos cargados correctamente</h2>
+            <div class="preset-sizes">
+              <span class="preset-label">Tamaño rápido:</span>
+              <div class="btn-group">
+                <button class="btn btn-sm btn-preset-dim" data-r="2" data-c="2">2×2</button>
+                <button class="btn btn-sm btn-preset-dim" data-r="3" data-c="3">3×3</button>
+                <button class="btn btn-sm btn-preset-dim" data-r="4" data-c="4">4×4</button>
+              </div>
+            </div>
+          </div>
 
-        <p>Total de registros: {{ total }}</p>
+          <div class="manual-row-actions">
+            <div class="btn-group">
+              <button id="btnAddRow" class="btn btn-sm">+ Fila</button>
+              <button id="btnDelRow" class="btn btn-sm">− Fila</button>
+              <button id="btnAddCol" class="btn btn-sm">+ Columna</button>
+              <button id="btnDelCol" class="btn btn-sm">− Columna</button>
+            </div>
 
-        <table>
-            <thead>
-                <tr>
-                    {% for columna in columnas %}
-                        <th>{{ columna }}</th>
-                    {% endfor %}
-                </tr>
-            </thead>
+            <div class="btn-group">
+              <button id="btnClearMatrix" class="btn btn-sm btn-ghost">🧹 Vaciar (Ceros)</button>
+              <button id="btnSampleMatrix" class="btn btn-sm btn-ghost">🎲 Llenar Ejemplo</button>
+              <button id="btnCalculate" class="btn btn-primary btn-sm">▶ Calcular Medidas</button>
+            </div>
+          </div>
+        </div>
 
-            <tbody>
-                {% for fila in registros %}
-                    <tr>
-                        {% for columna in columnas %}
-                            <td>{{ fila[columna] }}</td>
-                        {% endfor %}
-                    </tr>
+        <div class="table-scroll">
+          <table id="editorTable" class="contingency-editor"></table>
+        </div>
+
+        <div class="info-callout">
+          <span class="callout-icon">✏️</span>
+          <span><strong>Cómo llenar tus valores:</strong> Haz clic en cualquier celda numérica para escribir la frecuencia <code>nᵢⱼ</code> o edita los nombres de cada fila/columna (manteniendo el orden de <em>menor a mayor</em>). Los totales <code>nᵢ₊</code>, <code>n₊ⱼ</code>, <code>n</code> y todas las fórmulas F1–F61 se recalculan automáticamente al instante.</span>
+        </div>
+      </div>
+
+      <!-- TAB 2: CRUCE DINÁMICO DE archivo_csv/ -->
+      <div id="tab-cruzar" class="tab-panel">
+        <div class="cross-box">
+          <div class="cross-selectors">
+            <div class="cross-field">
+              <label for="selectVarX">Variable 1 · Filas (X)</label>
+              <select id="selectVarX">
+                {% for v in variables %}
+                <option value="{{ v.archivo }}" {% if v.archivo == 'nivel_educativo.csv' %}selected{% endif %}>
+                  {{ v.nombre }} ({{ v.categorias|length }} niveles · n={{ v.filas }})
+                </option>
                 {% endfor %}
-            </tbody>
+              </select>
+              <div id="catsPreviewX" class="cats-preview"></div>
+            </div>
+
+            <button id="btnSwapVars" class="btn btn-swap" title="Intercambiar X e Y" aria-label="Intercambiar variables">⇄</button>
+
+            <div class="cross-field">
+              <label for="selectVarY">Variable 2 · Columnas (Y)</label>
+              <select id="selectVarY">
+                {% for v in variables %}
+                <option value="{{ v.archivo }}" {% if v.archivo == 'nivel_ingresos.csv' %}selected{% endif %}>
+                  {{ v.nombre }} ({{ v.categorias|length }} niveles · n={{ v.filas }})
+                </option>
+                {% endfor %}
+              </select>
+              <div id="catsPreviewY" class="cats-preview"></div>
+            </div>
+
+            <button id="btnCrossNow" class="btn btn-primary btn-cross">
+              ⚡ Construir Tabla Cruzada
+            </button>
+          </div>
+          <div class="info-callout">
+            <span class="callout-icon">⚙️</span>
+            <span><strong>Cruce matricial dinámico:</strong> Cada archivo de <code>archivo_csv/</code> guarda las <code>n = 50</code> observaciones en formato binario (0/1). Python calcula <code>Tabla = Aᵀ · B</code> respetando automáticamente el orden jerárquico de los encabezados.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: CASOS DE PRUEBA -->
+      <div id="tab-casos" class="tab-panel">
+        <div class="dataset-grid">
+          {% for c in casos %}
+          <button class="dataset-card" data-caso-id="{{ c.id }}">
+            <div class="dataset-top">
+              <span class="dataset-title">{{ c.titulo }}</span>
+              <span class="mini-badge">{{ c.badge }}</span>
+            </div>
+            <p class="dataset-desc">{{ c.descripcion }}</p>
+          </button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- TAB 4: SUBIR 1 O 2 ARCHIVOS CSV -->
+      <div id="tab-subir" class="tab-panel">
+        <div class="upload-dual-grid">
+          <div class="upload-slot">
+            <span class="slot-num">ARCHIVO 1</span>
+            <h4>Variable 1 (X) o Tabla Completa</h4>
+            <p class="muted">Archivo binario (ej. <code>nivel_educativo.csv</code>), CSV de 2+ columnas o matriz directa.</p>
+            <input type="file" id="csvFile1" accept=".csv,.txt" hidden />
+            <button id="btnPick1" class="btn btn-primary btn-sm">Seleccionar CSV 1</button>
+            <div id="fileName1" class="file-picked">Ningún archivo seleccionado</div>
+          </div>
+
+          <div class="upload-slot">
+            <span class="slot-num">ARCHIVO 2 · OPCIONAL</span>
+            <h4>Variable 2 (Y) para Cruce</h4>
+            <p class="muted">Si subes dos archivos separados de una variable cada uno, selecciona aquí la segunda variable.</p>
+            <input type="file" id="csvFile2" accept=".csv,.txt" hidden />
+            <button id="btnPick2" class="btn btn-sm">Seleccionar CSV 2</button>
+            <div id="fileName2" class="file-picked">Opcional si CSV 1 ya incluye X e Y</div>
+          </div>
+
+          <div class="upload-action-col">
+            <button id="btnProcessUpload" class="btn btn-primary full-height-btn">
+              🚀 Procesar y Calcular
+            </button>
+          </div>
+        </div>
+
+        <div id="ordinalMapper" class="ordinal-mapper hidden">
+          <div class="mapper-header">
+            <h4>Ordenamiento Ordinal de Categorías (Menor → Mayor)</h4>
+            <span id="csvRecordCount" class="mini-badge">0 registros</span>
+          </div>
+          <div class="mapper-selectors">
+            <label>
+              <span>Variable X (Filas):</span>
+              <select id="selectColX"></select>
+            </label>
+            <label>
+              <span>Variable Y (Columnas):</span>
+              <select id="selectColY"></select>
+            </label>
+          </div>
+          <div class="order-columns">
+            <div class="order-box">
+              <div class="order-title">Orden de X (menor → mayor)</div>
+              <ul id="orderListX" class="order-list"></ul>
+            </div>
+            <div class="order-box">
+              <div class="order-title">Orden de Y (menor → mayor)</div>
+              <ul id="orderListY" class="order-list"></ul>
+            </div>
+          </div>
+          <button id="btnApplyCsvOrder" class="btn btn-primary full-width">
+            Construir Tabla de Contingencia y Calcular
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- BANNER EJECUTIVO DE ANÁLISIS ACTIVO -->
+    <section class="analysis-banner">
+      <div class="banner-left">
+        <span class="eyebrow" id="activeSource">ANÁLISIS ACTIVO</span>
+        <h2 id="activeTitle">Cargando análisis...</h2>
+        <p id="activeVars" class="muted">—</p>
+      </div>
+      <div class="quick-pills">
+        <div class="q-pill"><span>Tabla (I×J)</span><strong id="pillDim">—</strong></div>
+        <div class="q-pill"><span>Muestra (n)</span><strong id="pillN">—</strong></div>
+        <div class="q-pill"><span>Pares (n₀)</span><strong id="pillN0">—</strong></div>
+        <div class="q-pill"><span>C − D</span><strong id="pillCD">—</strong></div>
+        <div class="q-pill q-pill-accent"><span>p-value (τ<sub>b</sub>)</span><strong id="pillPval">—</strong></div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         02. LAS 4 MEDIDAS PRINCIPALES (GRID 2x2)
+         ============================================================ -->
+    <section class="section-block">
+      <div class="section-title-bar">
+        <div class="heading-with-step">
+          <span class="step-num">02</span>
+          <div>
+            <h2>Medidas Principales de Asociación Ordinal</h2>
+            <p class="muted">Escala <code>[-1, +1]</code> con barra direccional, sustitución numérica exacta e intervalo de confianza del 95% (Comisión 2).</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="measures-grid">
+        <!-- GAMMA (F30, F58, F61) -->
+        <article class="measure-card accent-emerald">
+          <div class="m-header">
+            <div class="m-title-wrap">
+              <span class="m-symbol">γ</span>
+              <div>
+                <h3>Gamma de Goodman-Kruskal</h3>
+                <span class="m-sub-caption">F30 · Simétrica · Ignora todos los empates</span>
+              </div>
+            </div>
+            <span class="m-tag">Más permisiva</span>
+          </div>
+
+          <div class="m-metric-row">
+            <div class="m-value" id="valGamma">—</div>
+            <div class="m-badges" id="badgeGamma"></div>
+          </div>
+
+          <div class="bipolar-wrap">
+            <div class="bipolar-bar">
+              <div class="bipolar-zero"></div>
+              <div class="bipolar-fill" id="barGamma"></div>
+            </div>
+            <div class="bipolar-scale"><span>-1.0 Inversa</span><span>0 Nula</span><span>+1.0 Directa</span></div>
+          </div>
+
+          <div class="formula-box" id="formulaGamma"></div>
+          <div class="ci-pill" id="ciGamma">—</div>
+        </article>
+
+        <!-- TAU-B (F31) -->
+        <article class="measure-card accent-indigo">
+          <div class="m-header">
+            <div class="m-title-wrap">
+              <span class="m-symbol">τ<sub>b</sub></span>
+              <div>
+                <h3>Tau-b de Kendall</h3>
+                <span class="m-sub-caption">F31 · Simétrica · Corrige empates en X e Y</span>
+              </div>
+            </div>
+            <span class="m-tag">Equilibrada</span>
+          </div>
+
+          <div class="m-metric-row">
+            <div class="m-value" id="valTauB">—</div>
+            <div class="m-badges" id="badgeTauB"></div>
+          </div>
+
+          <div class="bipolar-wrap">
+            <div class="bipolar-bar">
+              <div class="bipolar-zero"></div>
+              <div class="bipolar-fill" id="barTauB"></div>
+            </div>
+            <div class="bipolar-scale"><span>-1.0 Inversa</span><span>0 Nula</span><span>+1.0 Directa</span></div>
+          </div>
+
+          <div class="formula-box" id="formulaTauB"></div>
+          <div class="ci-pill" id="ciTauB">—</div>
+        </article>
+
+        <!-- D DE SOMERS (F25, F26, F56-F58) -->
+        <article class="measure-card accent-cyan">
+          <div class="m-header">
+            <div class="m-title-wrap">
+              <span class="m-symbol">d</span>
+              <div>
+                <h3>D de Somers</h3>
+                <span class="m-sub-caption">F25–F26 · Asimétrica (pendiente β = Cov/Var)</span>
+              </div>
+            </div>
+            <div class="mini-switch" role="group" aria-label="Dirección D de Somers">
+              <button class="sw-btn active" data-somers="yx">d(Y·X)</button>
+              <button class="sw-btn" data-somers="xy">d(X·Y)</button>
+              <button class="sw-btn" data-somers="sim">Sim.</button>
+            </div>
+          </div>
+
+          <div class="m-metric-row">
+            <div class="m-value" id="valSomers">—</div>
+            <div class="m-badges" id="badgeSomers"></div>
+          </div>
+
+          <div class="bipolar-wrap">
+            <div class="bipolar-bar">
+              <div class="bipolar-zero"></div>
+              <div class="bipolar-fill" id="barSomers"></div>
+            </div>
+            <div class="bipolar-scale"><span>-1.0 Inversa</span><span>0 Nula</span><span>+1.0 Directa</span></div>
+          </div>
+
+          <div class="formula-box" id="formulaSomers"></div>
+          <div class="ci-pill" id="ciSomers">—</div>
+          <div class="somers-mini-row" id="somersAllRow"></div>
+        </article>
+
+        <!-- ÉPSILON DE WILSON (F34, F35) -->
+        <article class="measure-card accent-gold">
+          <div class="m-header">
+            <div class="m-title-wrap">
+              <span class="m-symbol">ε</span>
+              <div>
+                <h3>Épsilon de Wilson</h3>
+                <span class="m-sub-caption">F34–F35 · Solo excluye misma celda (T<sub>xy</sub>)</span>
+              </div>
+            </div>
+            <span class="m-tag">Más conservadora</span>
+          </div>
+
+          <div class="m-metric-row">
+            <div class="m-value" id="valEpsilon">—</div>
+            <div class="m-badges" id="badgeEpsilon"></div>
+          </div>
+
+          <div class="bipolar-wrap">
+            <div class="bipolar-bar">
+              <div class="bipolar-zero"></div>
+              <div class="bipolar-fill" id="barEpsilon"></div>
+            </div>
+            <div class="bipolar-scale"><span>-1.0 Inversa</span><span>0 Nula</span><span>+1.0 Directa</span></div>
+          </div>
+
+          <div class="formula-box" id="formulaEpsilon"></div>
+          <div class="ci-pill" id="ciEpsilon">F53: |ε| ≤ min(|d(Y·X)|, |d(X·Y)|) — Cota inferior teórica</div>
+        </article>
+      </div>
+
+      <!-- AVISO ESPECIAL CUANDO LA TABLA ES 2x2 (F27 y Q de Yule) -->
+      <div id="box2x2" class="special-2x2 hidden"></div>
+    </section>
+
+    <!-- ============================================================
+         03. FAMILIA COMPLETA (F29, F32, F33) E INFERENCIA (F55–F61)
+         ============================================================ -->
+    <section class="card" id="seccion-inferencia">
+      <div class="heading-with-step compact-head">
+        <span class="step-num">03</span>
+        <div>
+          <h2>Familia Completa de Coeficientes e Incertidumbre Asintótica (Comisión 2: F29–F33 y F55–F61)</h2>
+          <p class="muted">Incluye Kendall <code>τₐ</code>, Kendall-Stuart <code>τc(KS)</code>, Somers <code>τc(S)</code>, Spearman <code>rₛ</code>, Error Estándar (EE), IC 95% y prueba z.</p>
+        </div>
+      </div>
+
+      <!-- 4 TARJETAS COMPACTAS DE LA FAMILIA EXTENDIDA -->
+      <div class="family-strip">
+        <div class="extra-tile">
+          <span class="extra-label">F29 · Kendall τ<sub>a</sub> = (C−D)/n₀</span>
+          <strong id="valTauA">—</strong>
+          <span class="extra-sub" id="subTauA">—</span>
+        </div>
+        <div class="extra-tile">
+          <span class="extra-label">F32 · Kendall-Stuart τ<sub>c</sub><sup>KS</sup> (usa n²)</span>
+          <strong id="valTauCKS">—</strong>
+          <span class="extra-sub" id="subTauCKS">—</span>
+        </div>
+        <div class="extra-tile">
+          <span class="extra-label">F33 · Somers τ<sub>c</sub><sup>S</sup> = [m/(m−1)]·τ<sub>a</sub></span>
+          <strong id="valTauCS">—</strong>
+          <span class="extra-sub" id="subTauCS">—</span>
+        </div>
+        <div class="extra-tile">
+          <span class="extra-label">Com. 1 · Rho de Spearman (r<sub>s</sub>)</span>
+          <strong id="valSpearman">—</strong>
+          <span class="extra-sub" id="subSpearman">—</span>
+        </div>
+      </div>
+
+      <!-- TABLA DE ERROR ESTÁNDAR, IC 95% Y PRUEBA Z (F55–F61) -->
+      <div class="table-scroll" style="margin-top: 16px;">
+        <table class="inference-table" id="inferenceTable">
+          <thead>
+            <tr>
+              <th>Medida</th>
+              <th>Fórmula Comisión 2</th>
+              <th>Estimador</th>
+              <th>Error Estándar (EE)</th>
+              <th>IC 95% (F58)</th>
+              <th>Estadístico z</th>
+              <th>p-value</th>
+              <th>Decisión (α = 0.05)</th>
+            </tr>
+          </thead>
+          <tbody id="inferenceBody"></tbody>
         </table>
+      </div>
+    </section>
 
-    {% endif %}
+    <!-- INTERPRETACIÓN AUTOMÁTICA + JERARQUÍA -->
+    <section class="insights-grid">
+      <div class="card insight-card">
+        <div class="card-kicker">INTERPRETACIÓN AUTOMÁTICA · ESCALA COMISIÓN 1 (SEC. 5.2)</div>
+        <h3>📝 Lectura Estadística del Resultado</h3>
+        <p id="interpretationText" class="interpretation-text">—</p>
+      </div>
+      <div class="card theorem-card">
+        <div class="theorem-header">
+          <div>
+            <div class="card-kicker">F36 · F40 · F53</div>
+            <h3>✅ Jerarquía Teórica de Magnitudes</h3>
+          </div>
+          <span id="theoremStatus" class="status-pill">—</span>
+        </div>
+        <div id="theoremChain" class="theorem-chain"></div>
+        <p id="theoremNote" class="muted small-note"></p>
+      </div>
+    </section>
 
-</div>
+    <!-- ============================================================
+         04. PROBABILIDADES, MOMENTOS (F12–F24) E IDENTIDADES (F7–F53)
+         ============================================================ -->
+    <section class="insights-grid">
+      <div class="card">
+        <div class="heading-with-step compact-head">
+          <span class="step-num">04</span>
+          <div>
+            <h3>Probabilidades, Esperanzas, Covarianza y Varianzas (F12–F24)</h3>
+            <p class="muted">Enfoque de signos <code>X, Y ∈ {-1, 0, +1}</code> demostrado por Comisión 2.</p>
+          </div>
+        </div>
+        <div class="moments-grid" id="momentsGrid"></div>
+      </div>
 
+      <div class="card">
+        <div class="heading-with-step compact-head">
+          <span class="step-num">✓</span>
+          <div>
+            <h3>Verificación en Vivo de Identidades (Comisión 2)</h3>
+            <p class="muted">Comprobación numérica exacta sobre la tabla actual.</p>
+          </div>
+        </div>
+        <div class="identities-list" id="identitiesList"></div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         05. GRÁFICOS INTERACTIVOS (Chart.js)
+         ============================================================ -->
+    <section class="charts-grid">
+      <div class="card chart-card">
+        <div class="heading-with-step compact-head">
+          <span class="step-num">05</span>
+          <div>
+            <h3>Comparación Visual de los 8 Coeficientes</h3>
+            <p class="muted">Verde: asociación directa (+) · Rojo: asociación inversa (−)</p>
+          </div>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="measuresChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card chart-card">
+        <div class="heading-with-step compact-head">
+          <span class="step-num">F7</span>
+          <div>
+            <h3>Partición de los n₀ Pares en 5 Clases</h3>
+            <p class="muted" id="pairIdentityText">n₀ = C + D + Tₓ + Tᵧ + Tₓᵧ</p>
+          </div>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="pairsChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         06. MAPA DE CALOR DE LA TABLA DE CONTINGENCIA
+         ============================================================ -->
+    <section class="card">
+      <div class="card-header">
+        <div class="heading-with-step">
+          <span class="step-num">06</span>
+          <div>
+            <h2>Tabla de Contingencia con Mapa de Calor</h2>
+            <p class="muted">Visualización de frecuencias y porcentajes para identificar rápidamente la diagonal dominante.</p>
+          </div>
+        </div>
+        <div class="btn-group" id="heatmapModes">
+          <button class="btn btn-sm active" data-hm="freq">Frecuencias (n<sub>ij</sub>)</button>
+          <button class="btn btn-sm" data-hm="row">% Fila</button>
+          <button class="btn btn-sm" data-hm="col">% Columna</button>
+          <button class="btn btn-sm" data-hm="total">% Total</button>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table id="heatmapTable" class="heatmap-table"></table>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         07. COMPONENTES MATEMÁTICOS INTERMEDIOS
+         ============================================================ -->
+    <section class="card">
+      <div class="heading-with-step compact-head">
+        <span class="step-num">07</span>
+        <div>
+          <h2>Componentes Matemáticos Intermedios (Notación Comisión 2)</h2>
+          <p class="muted">Nótese la distinción oficial de F7 vs. F10–F11: <code>Tₓ, Tᵧ</code> son empates exclusivos, mientras <code>T_X = Tₓ + Tₓᵧ</code> y <code>T_Y = Tᵧ + Tₓᵧ</code> son empates totales.</p>
+        </div>
+      </div>
+      <div class="components-grid" id="componentsGrid"></div>
+    </section>
+
+    <!-- ============================================================
+         08. ENUNCIADOS PRÁCTICOS PARA COMISIÓN 4
+         ============================================================ -->
+    <section class="card problems-section" id="seccion-problemas">
+      <div class="card-header">
+        <div class="heading-with-step">
+          <span class="step-num step-gold">08</span>
+          <div>
+            <span class="eyebrow">PASE DE EXPOSICIÓN · RÚBRICA COMISIÓN 3 → COMISIÓN 4</span>
+            <h2>Enunciados Prácticos Propuestos para la Comisión 4</h2>
+            <p class="muted">Ejercicios listos para proyectar al cerrar tu exposición. Mantén la solución oculta hasta que la Comisión 4 termine su explicación.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="problems-grid">
+        {% for p in problemas %}
+        <article class="problem-card">
+          <div class="problem-top">
+            <span class="mini-badge">{{ p.numero }}</span>
+            <h3>{{ p.titulo }}</h3>
+          </div>
+          <p class="problem-text">{{ p.contexto }}</p>
+          <p class="problem-consigna"><strong>Consigna:</strong> {{ p.consigna }}</p>
+
+          <div class="table-scroll">
+            <table class="mini-problem-table">
+              <thead>
+                <tr>
+                  <th>{{ p.nombre_x }} \ {{ p.nombre_y }}</th>
+                  {% for ey in p.etiquetas_y %}<th>{{ ey }}</th>{% endfor %}
+                  <th>Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for i in range(p.matriz|length) %}
+                <tr>
+                  <th>{{ p.etiquetas_x[i] }}</th>
+                  {% for val in p.matriz[i] %}<td>{{ val }}</td>{% endfor %}
+                  <td class="tot">{{ p.solucion.totales_fila[i] }}</td>
+                </tr>
+                {% endfor %}
+                <tr>
+                  <th class="tot">Total</th>
+                  {% for tc in p.solucion.totales_col %}<td class="tot">{{ tc }}</td>{% endfor %}
+                  <td class="tot"><strong>n={{ p.solucion.componentes.n }}</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="problem-actions">
+            <button class="btn btn-primary btn-sm btn-load-problem" data-caso-id="{{ p.caso_id }}">
+              ▶ Cargar en el Analizador
+            </button>
+            <button class="btn btn-sm btn-toggle-sol" data-target="sol-{{ p.id }}">
+              👁️ Ver / Ocultar Solución
+            </button>
+          </div>
+
+          <div id="sol-{{ p.id }}" class="solution-drawer hidden">
+            <h4>✓ Clave Completa de Verificación (F1–F61)</h4>
+            <div class="sol-grid">
+              <div><span>n₀</span><strong>{{ p.solucion.componentes.n0 }}</strong></div>
+              <div><span>C</span><strong>{{ p.solucion.componentes.C }}</strong></div>
+              <div><span>D</span><strong>{{ p.solucion.componentes.D }}</strong></div>
+              <div><span>C − D</span><strong>{{ p.solucion.componentes.C_menos_D }}</strong></div>
+              <div><span>T<sub>X</sub> (total)</span><strong>{{ p.solucion.componentes.T_X }}</strong></div>
+              <div><span>T<sub>Y</sub> (total)</span><strong>{{ p.solucion.componentes.T_Y }}</strong></div>
+              <div><span>T<sub>xy</sub></span><strong>{{ p.solucion.componentes.T_xy }}</strong></div>
+              <div><span>Σn<sub>ij</sub>²</span><strong>{{ p.solucion.componentes.suma_cuadrados }}</strong></div>
+            </div>
+            <div class="sol-measures">
+              <span><strong>γ</strong> = {{ "%.4f"|format(p.solucion.medidas.gamma) }} (EE={{ "%.4f"|format(p.solucion.inferencia.gamma.ee) }})</span>
+              <span><strong>τ<sub>b</sub></strong> = {{ "%.4f"|format(p.solucion.medidas.tau_b) }}</span>
+              <span><strong>d(Y·X)</strong> = {{ "%.4f"|format(p.solucion.medidas.somers_d_yx) }} (EE={{ "%.4f"|format(p.solucion.inferencia.somers_d_yx.ee) }})</span>
+              <span><strong>ε</strong> = {{ "%.4f"|format(p.solucion.medidas.epsilon) }}</span>
+              <span><strong>τ<sub>a</sub></strong> = {{ "%.4f"|format(p.solucion.medidas.tau_a) }}</span>
+              <span><strong>τ<sub>c</sub><sup>KS</sup></strong> = {{ "%.4f"|format(p.solucion.medidas.tau_c_ks) }}</span>
+            </div>
+            <p class="sol-interp">{{ p.solucion.interpretacion }}</p>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p><strong>Estadística I (Semestre II 2026) — Comisión 3: Procesamiento de Datos y Software</strong> · Integración Total F1–F61 · Python · Flask · NumPy · Pandas · Chart.js</p>
+  </footer>
+
+  <script>
+    window.VARIABLES_CATALOGO = {{ variables | tojson }};
+  </script>
+  <script src="{{ url_for('static', filename='js/main.js', v='4') }}"></script>
 </body>
 </html>
